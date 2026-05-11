@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Səs Dəyişdirici</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #050810;
+    --panel: #0d1220;
+    --border: #1a2540;
+    --glow-blue: #00c8ff;
+    --glow-purple: #a855f7;
+    --glow-pink: #ff4d8d;
+    --glow-green: #00ff88;
+    --glow-orange: #ff8c00;
+    --text: #c8d8f0;
+    --text-dim: #4a6080;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'Exo 2', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 16px 60px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,200,255,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(168,85,247,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Grid lines background */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(24px, 5vw, 42px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--glow-blue) 0%, var(--glow-purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    position: relative;
+  }
+
+  .logo::after {
+    content: 'SƏS DƏYİŞDİRİCİ';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--glow-blue) 0%, var(--glow-purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: blur(12px);
+    opacity: 0.5;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  /* Voice mode cards */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 600px;
+    margin-bottom: 28px;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (min-width: 480px) {
+    .modes-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .mode-card {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 10px 16px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .mode-card.active::before { opacity: 1; }
+
+  .mode-card[data-mode="robot"] { --c: var(--glow-blue); }
+  .mode-card[data-mode="old"] { --c: var(--glow-orange); }
+  .mode-card[data-mode="girl"] { --c: var(--glow-pink); }
+  .mode-card[data-mode="original"] { --c: var(--glow-green); }
+
+  .mode-card::before {
+    background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--c) 15%, transparent), transparent 70%);
+  }
+
+  .mode-card.active {
+    border-color: var(--c);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--c) 30%, transparent),
+                inset 0 0 20px color-mix(in srgb, var(--c) 5%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .mode-icon {
+    font-size: 36px;
+    margin-bottom: 8px;
+    display: block;
+    filter: grayscale(0.3);
+    transition: filter 0.3s, transform 0.3s;
+  }
+
+  .mode-card.active .mode-icon {
+    filter: grayscale(0) drop-shadow(0 0 8px var(--c));
+    transform: scale(1.1);
+  }
+
+  .mode-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+
+  .mode-card.active .mode-name { color: var(--c); }
+
+  /* Sliders panel */
+  .sliders-panel {
+    width: 100%;
+    max-width: 600px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .slider-row:last-child { margin-bottom: 0; }
+
+  .slider-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    width: 70px;
+    flex-shrink: 0;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--glow-blue);
+    box-shadow: 0 0 10px var(--glow-blue);
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 16px var(--glow-blue);
+  }
+
+  .slider-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--glow-blue);
+    width: 36px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Waveform visualizer */
+  .visualizer-wrap {
+    width: 100%;
+    max-width: 600px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  canvas {
+    width: 100%;
+    height: 80px;
+    display: block;
+    border-radius: 10px;
+  }
+
+  /* Record button */
+  .record-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 24px;
+  }
+
+  .record-btn {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: radial-gradient(circle at 40% 35%, #1a2540, #0d1220);
+    outline: none;
+    transition: transform 0.2s;
+  }
+
+  .record-btn::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(var(--glow-blue), var(--glow-purple), var(--glow-pink), var(--glow-blue));
+    z-index: -1;
+    animation: spin 4s linear infinite;
+    opacity: 0.6;
+  }
+
+  .record-btn::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(var(--glow-blue), var(--glow-purple), var(--glow-pink), var(--glow-blue));
+    z-index: -2;
+    animation: spin 4s linear infinite;
+    filter: blur(10px);
+    opacity: 0.3;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .record-btn.recording::before { animation: spin 1s linear infinite; opacity: 1; }
+  .record-btn.recording::after { opacity: 0.6; }
+
+  .record-btn:active { transform: scale(0.95); }
+
+  .mic-icon {
+    font-size: 36px;
+    display: block;
+    line-height: 100px;
+    text-align: center;
+    pointer-events: none;
+    transition: transform 0.2s;
+  }
+
+  .record-btn.recording .mic-icon { animation: pulse-mic 0.8s ease-in-out infinite; }
+
+  @keyframes pulse-mic {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+
+  .record-status {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+
+  .record-status.active { color: var(--glow-blue); }
+
+  /* Recordings list */
+  .recordings-section {
+    width: 100%;
+    max-width: 600px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .recordings-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .recording-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .rec-icon { font-size: 22px; flex-shrink: 0; }
+
+  .rec-info { flex: 1; }
+
+  .rec-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .rec-meta {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+
+  .rec-actions { display: flex; gap: 8px; }
+
+  .btn-small {
+    background: var(--border);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 16px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .btn-small:hover {
+    background: rgba(0,200,255,0.1);
+    border-color: var(--glow-blue);
+  }
+
+  .btn-small.danger:hover {
+    background: rgba(255,77,141,0.1);
+    border-color: var(--glow-pink);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px;
+    color: var(--text-dim);
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .timer-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--glow-blue);
+    letter-spacing: 4px;
+    min-width: 70px;
+    text-align: center;
+  }
+
+  /* Permission error */
+  .perm-error {
+    display: none;
+    background: rgba(255,77,141,0.1);
+    border: 1px solid var(--glow-pink);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: var(--glow-pink);
+    letter-spacing: 1px;
+    text-align: center;
+    width: 100%;
+    max-width: 600px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SƏS DƏYİŞDİRİCİ</div>
+  <div class="subtitle">Voice Changer • Audio FX</div>
+</header>
+
+<!-- Voice mode selector -->
+<div class="modes-grid">
+  <div class="mode-card active" data-mode="original" onclick="selectMode(this)">
+    <span class="mode-icon">🎤</span>
+    <div class="mode-name">Öz Səsi</div>
+  </div>
+  <div class="mode-card" data-mode="robot" onclick="selectMode(this)">
+    <span class="mode-icon">🤖</span>
+    <div class="mode-name">Robot</div>
+  </div>
+  <div class="mode-card" data-mode="old" onclick="selectMode(this)">
+    <span class="mode-icon">👴</span>
+    <div class="mode-name">Qoca Kişi</div>
+  </div>
+  <div class="mode-card" data-mode="girl" onclick="selectMode(this)">
+    <span class="mode-icon">👧</span>
+    <div class="mode-name">Qız Səsi</div>
+  </div>
+</div>
+
+<!-- FX Sliders (robot mode only shown, but all have pitch/distortion) -->
+<div class="sliders-panel" id="slidersPanel">
+  <div class="panel-title">⚙ Səs Tənzimləmələri</div>
+  <div class="slider-row">
+    <span class="slider-label">Pitch</span>
+    <input type="range" id="pitchSlider" min="-24" max="24" value="0" oninput="updateSliders()">
+    <span class="slider-val" id="pitchVal">0</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Sürət</span>
+    <input type="range" id="speedSlider" min="50" max="200" value="100" oninput="updateSliders()">
+    <span class="slider-val" id="speedVal">1x</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Distortion</span>
+    <input type="range" id="distSlider" min="0" max="100" value="0" oninput="updateSliders()">
+    <span class="slider-val" id="distVal">0%</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Echo</span>
+    <input type="range" id="echoSlider" min="0" max="100" value="0" oninput="updateSliders()">
+    <span class="slider-val" id="echoVal">0%</span>
+  </div>
+</div>
+
+<!-- Waveform visualizer -->
+<div class="visualizer-wrap">
+  <canvas id="waveCanvas"></canvas>
+</div>
+
+<!-- Permission error -->
+<div class="perm-error" id="permError">
+  ⚠ Mikrofon icazəsi verilmədi. Brauzerdə mikrofon icazəsini aktiv edin.
+</div>
+
+<!-- Record button -->
+<div class="record-area">
+  <div class="timer-display" id="timerDisplay">00:00</div>
+  <button class="record-btn" id="recordBtn" onclick="toggleRecord()">
+    <span class="mic-icon" id="micIcon">🎤</span>
+  </button>
+  <div class="record-status" id="recordStatus">Qeydi Başlatmaq Üçün Bas</div>
+</div>
+
+<!-- Recordings list -->
+<div class="recordings-section">
+  <div class="recordings-title">📼 Yazılmış Səslər</div>
+  <div id="recordingsList">
+    <div class="empty-state">Hələ heç bir qeyd yoxdur...</div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let currentMode = 'original';
+let isRecording = false;
+let mediaRecorder = null;
+let audioCtx = null;
+let analyser = null;
+let sourceNode = null;
+let gainNode = null;
+let distNode = null;
+let delayNode = null;
+let delayFeedback = null;
+let stream = null;
+let chunks = [];
+let timerInterval = null;
+let seconds = 0;
+let recordings = [];
+let animFrame = null;
+
+const MODES = {
+  original: { pitch: 0,   speed: 100, dist: 0,  echo: 0  },
+  robot:    { pitch: -8,  speed: 100, dist: 60, echo: 30 },
+  old:      { pitch: -12, speed: 85,  dist: 10, echo: 5  },
+  girl:     { pitch: 10,  speed: 115, dist: 0,  echo: 8  },
+};
+
+// ─────────────────────────────────────────────
+// MODE SELECTION
+// ─────────────────────────────────────────────
+function selectMode(card) {
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  currentMode = card.dataset.mode;
+  applyModeDefaults(currentMode);
+}
+
+function applyModeDefaults(mode) {
+  const m = MODES[mode];
+  document.getElementById('pitchSlider').value = m.pitch;
+  document.getElementById('speedSlider').value = m.speed;
+  document.getElementById('distSlider').value = m.dist;
+  document.getElementById('echoSlider').value = m.echo;
+  updateSliders();
+}
+
+function updateSliders() {
+  const pitch = document.getElementById('pitchSlider').value;
+  const speed = document.getElementById('speedSlider').value;
+  const dist = document.getElementById('distSlider').value;
+  const echo = document.getElementById('echoSlider').value;
+  document.getElementById('pitchVal').textContent = pitch;
+  document.getElementById('speedVal').textContent = (speed/100).toFixed(2)+'x';
+  document.getElementById('distVal').textContent = dist+'%';
+  document.getElementById('echoVal').textContent = echo+'%';
+}
+
+// ─────────────────────────────────────────────
+// AUDIO PROCESSING
+// ─────────────────────────────────────────────
+function buildAudioGraph(inputStream) {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 512;
+
+  sourceNode = audioCtx.createMediaStreamSource(inputStream);
+
+  // Gain
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = 1.2;
+
+  // Distortion (waveshaper)
+  distNode = audioCtx.createWaveShaper();
+  updateDistortion();
+
+  // Delay (echo)
+  delayNode = audioCtx.createDelay(1.0);
+  delayNode.delayTime.value = 0.3;
+  delayFeedback = audioCtx.createGain();
+  delayFeedback.gain.value = parseFloat(document.getElementById('echoSlider').value) / 200;
+  delayNode.connect(delayFeedback);
+  delayFeedback.connect(delayNode);
+
+  // Chain: source → distortion → delay → gain → analyser
+  sourceNode.connect(distNode);
+  distNode.connect(delayNode);
+  distNode.connect(gainNode);
+  delayNode.connect(gainNode);
+  gainNode.connect(analyser);
+
+  // Destination (for playback monitoring) — optional, no echo to speakers
+  // analyser → destination only if needed
+}
+
+function updateDistortion() {
+  if (!distNode) return;
+  const amount = parseFloat(document.getElementById('distSlider').value);
+  distNode.curve = makeDistortionCurve(amount * 4);
+  distNode.oversample = '4x';
+}
+
+function makeDistortionCurve(amount) {
+  const n = 256, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = amount > 0
+      ? (Math.PI + amount) * x / (Math.PI + amount * Math.abs(x))
+      : x;
+  }
+  return curve;
+}
+
+// ─────────────────────────────────────────────
+// RECORDING
+// ─────────────────────────────────────────────
+async function toggleRecord() {
+  if (!isRecording) await startRecording();
+  else stopRecording();
+}
+
+async function startRecording() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    document.getElementById('permError').style.display = 'none';
+  } catch (e) {
+    document.getElementById('permError').style.display = 'block';
+    return;
+  }
+
+  buildAudioGraph(stream);
+
+  // MediaRecorder on raw stream
+  chunks = [];
+  const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    ? 'audio/webm;codecs=opus'
+    : 'audio/webm';
+  mediaRecorder = new MediaRecorder(stream, { mimeType });
+  mediaRecorder.ondataavailable = e => chunks.push(e.data);
+  mediaRecorder.onstop = finishRecording;
+  mediaRecorder.start(100);
+
+  isRecording = true;
+  seconds = 0;
+
+  // UI
+  document.getElementById('recordBtn').classList.add('recording');
+  document.getElementById('micIcon').textContent = '⏹';
+  document.getElementById('recordStatus').textContent = 'Qeyd edilir...';
+  document.getElementById('recordStatus').classList.add('active');
+
+  // Timer
+  timerInterval = setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds/60)).padStart(2,'0');
+    const s = String(seconds%60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = m+':'+s;
+  }, 1000);
+
+  drawWaveform();
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  clearInterval(timerInterval);
+  cancelAnimationFrame(animFrame);
+
+  isRecording = false;
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('micIcon').textContent = '🎤';
+  document.getElementById('recordStatus').textContent = 'Qeydi Başlatmaq Üçün Bas';
+  document.getElementById('recordStatus').classList.remove('active');
+
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+}
+
+function finishRecording() {
+  const rawBlob = new Blob(chunks, { type: 'audio/webm' });
+
+  // Apply pitch/speed via offline processing
+  processPitchSpeed(rawBlob).then(processedBlob => {
+    const url = URL.createObjectURL(processedBlob);
+    const modeLabels = {
+      original: '🎤 Öz Səsi', robot: '🤖 Robot', old: '👴 Qoca Kişi', girl: '👧 Qız Səsi'
+    };
+    const rec = {
+      id: Date.now(),
+      name: modeLabels[currentMode],
+      mode: currentMode,
+      duration: seconds,
+      url,
+      blob: processedBlob
+    };
+    recordings.unshift(rec);
+    renderRecordings();
+  });
+
+  // Clear canvas
+  const canvas = document.getElementById('waveCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// ─────────────────────────────────────────────
+// PITCH / SPEED via OfflineAudioContext
+// ─────────────────────────────────────────────
+async function processPitchSpeed(blob) {
+  const arrayBuffer = await blob.arrayBuffer();
+  const pitchSemitones = parseInt(document.getElementById('pitchSlider').value);
+  const speed = parseInt(document.getElementById('speedSlider').value) / 100;
+  const distAmt = parseInt(document.getElementById('distSlider').value);
+  const echoAmt = parseInt(document.getElementById('echoSlider').value);
+
+  // Decode
+  const tempCtx = new AudioContext();
+  let decoded;
+  try {
+    decoded = await tempCtx.decodeAudioData(arrayBuffer);
+  } catch(e) {
+    tempCtx.close();
+    return blob; // fallback: return raw
+  }
+  tempCtx.close();
+
+  const sr = decoded.sampleRate;
+  const numCh = decoded.numberOfChannels;
+  // Duration after speed change
+  const newDuration = decoded.duration / speed;
+  const offlineCtx = new OfflineAudioContext(numCh, Math.ceil(newDuration * sr), sr);
+
+  const bufSrc = offlineCtx.createBufferSource();
+  bufSrc.buffer = decoded;
+  bufSrc.playbackRate.value = speed;
+
+  // Pitch shift via detune (semitones * 100 cents)
+  bufSrc.detune.value = pitchSemitones * 100;
+
+  // Distortion
+  const ws = offlineCtx.createWaveShaper();
+  ws.curve = makeDistortionCurve(distAmt * 4);
+  ws.oversample = '4x';
+
+  // Echo
+  const delay = offlineCtx.createDelay(1.0);
+  delay.delayTime.value = 0.25;
+  const fb = offlineCtx.createGain();
+  fb.gain.value = echoAmt / 250;
+  delay.connect(fb);
+  fb.connect(delay);
+
+  const master = offlineCtx.createGain();
+  master.gain.value = 1.0;
+
+  bufSrc.connect(ws);
+  ws.connect(delay);
+  ws.connect(master);
+  delay.connect(master);
+  master.connect(offlineCtx.destination);
+
+  bufSrc.start(0);
+  const rendered = await offlineCtx.startRendering();
+
+  // Convert to WAV
+  const wavBlob = audioBufferToWav(rendered);
+  return wavBlob;
+}
+
+function audioBufferToWav(buffer) {
+  const numCh = buffer.numberOfChannels;
+  const sr = buffer.sampleRate;
+  const len = buffer.length;
+  const wavBuf = new ArrayBuffer(44 + len * numCh * 2);
+  const view = new DataView(wavBuf);
+
+  function writeStr(off, str) { for(let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); }
+  writeStr(0,'RIFF');
+  view.setUint32(4, 36 + len*numCh*2, true);
+  writeStr(8,'WAVE');
+  writeStr(12,'fmt ');
+  view.setUint32(16,16,true);
+  view.setUint16(20,1,true);
+  view.setUint16(22,numCh,true);
+  view.setUint32(24,sr,true);
+  view.setUint32(28,sr*numCh*2,true);
+  view.setUint16(32,numCh*2,true);
+  view.setUint16(34,16,true);
+  writeStr(36,'data');
+  view.setUint32(40,len*numCh*2,true);
+
+  let offset = 44;
+  for (let i=0; i<len; i++) {
+    for (let ch=0; ch<numCh; ch++) {
+      const sample = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+      view.setInt16(offset, sample < 0 ? sample*0x8000 : sample*0x7FFF, true);
+      offset += 2;
+    }
+  }
+  return new Blob([wavBuf], { type: 'audio/wav' });
+}
+
+// ─────────────────────────────────────────────
+// WAVEFORM VISUALIZER
+// ─────────────────────────────────────────────
+function drawWaveform() {
+  const canvas = document.getElementById('waveCanvas');
+  canvas.width = canvas.offsetWidth * devicePixelRatio;
+  canvas.height = canvas.offsetHeight * devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  function draw() {
+    if (!analyser) return;
+    animFrame = requestAnimationFrame(draw);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteTimeDomainData(data);
+
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#0d1220';
+    ctx.fillRect(0,0,W,H);
+
+    const grad = ctx.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0, '#00c8ff');
+    grad.addColorStop(0.5, '#a855f7');
+    grad.addColorStop(1, '#ff4d8d');
+
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.5 * devicePixelRatio;
+    ctx.shadowBlur = 12 * devicePixelRatio;
+    ctx.shadowColor = '#00c8ff';
+
+    const sliceW = W / data.length;
+    let x = 0;
+    for (let i=0; i<data.length; i++) {
+      const v = data[i]/128.0;
+      const y = v * H/2;
+      if (i===0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+      x += sliceW;
+    }
+    ctx.stroke();
+  }
+  draw();
+}
+
+// ─────────────────────────────────────────────
+// RECORDINGS LIST
+// ─────────────────────────────────────────────
+function renderRecordings() {
+  const list = document.getElementById('recordingsList');
+  if (recordings.length === 0) {
+    list.innerHTML = '<div class="empty-state">Hələ heç bir qeyd yoxdur...</div>';
+    return;
+  }
+  list.innerHTML = recordings.map((r,i) => `
+    <div class="recording-item" id="rec-${r.id}">
+      <div class="rec-icon">${r.name.split(' ')[0]}</div>
+      <div class="rec-info">
+        <div class="rec-name">${r.name.split(' ').slice(1).join(' ')}</div>
+        <div class="rec-meta">${fmtTime(r.duration)} • WAV</div>
+      </div>
+      <div class="rec-actions">
+        <button class="btn-small" onclick="playRec(${r.id})" title="Oxut">▶</button>
+        <button class="btn-small" onclick="downloadRec(${r.id})" title="Yüklə">⬇</button>
+        <button class="btn-small danger" onclick="deleteRec(${r.id})" title="Sil">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function fmtTime(s) {
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+function playRec(id) {
+  const r = recordings.find(x => x.id === id);
+  if (!r) return;
+  const audio = new Audio(r.url);
+  audio.play();
+}
+
+function downloadRec(id) {
+  const r = recordings.find(x => x.id === id);
+  if (!r) return;
+  const a = document.createElement('a');
+  a.href = r.url;
+  a.download = `ses-${r.mode}-${r.id}.wav`;
+  a.click();
+}
+
+function deleteRec(id) {
+  recordings = recordings.filter(x => x.id !== id);
+  renderRecordings();
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+updateSliders();
+
+// Idle waveform animation
+(function idleWave() {
+  const canvas = document.getElementById('waveCanvas');
+  canvas.width = canvas.offsetWidth * devicePixelRatio;
+  canvas.height = canvas.offsetHeight * devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  let t = 0;
+  function draw() {
+    if (isRecording) return;
+    requestAnimationFrame(draw);
+    t += 0.04;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#0d1220';
+    ctx.fillRect(0,0,W,H);
+
+    const grad = ctx.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0,'#00c8ff44');
+    grad.addColorStop(0.5,'#a855f744');
+    grad.addColorStop(1,'#ff4d8d44');
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.5 * devicePixelRatio;
+
+    for (let x=0; x<=W; x+=2) {
+      const y = H/2 + Math.sin(x/W*Math.PI*6 + t) * H*0.06 + Math.sin(x/W*Math.PI*3 - t*0.7) * H*0.04;
+      if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
